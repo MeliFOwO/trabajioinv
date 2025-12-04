@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Método de Transporte - Optimización de Productos del Mar</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Método de Transporte para Optimización de Productos del Mar</h1>
+        <p>Este sitio demuestra el método de transporte, un problema de investigación de operaciones para minimizar los costos de transporte de productos desde fuentes (almacenes o puertos) a destinos (mercados o almacenes). Se considera sistemas balanceados (suma de suministros = suma de demandas) y desbalanceados (agregando dummies si es necesario).</p>
+
+        <h2>Descripción General con Pseudocódigo</h2>
+        <pre>
+Pseudocódigo del Método de Transporte:
+
+1. Leer datos de entrada:
+   - Matriz de costos C[m][n] (m fuentes, n destinos)
+   - Vector de suministros S[m]
+   - Vector de demandas D[n]
+
+2. Verificar si el sistema es balanceado:
+   - Si suma(S) != suma(D), agregar fuente o destino dummy con costo 0 y ajustar suministros/demandas.
+
+3. Encontrar solución inicial factible:
+   - Usar método de la esquina noroeste o aproximación de Vogel para asignar cantidades iniciales.
+
+4. Optimizar la solución:
+   - Calcular costos marginales usando método MODI o stepping stone.
+   - Si hay mejoras posibles, ajustar asignaciones.
+   - Repetir hasta que no haya mejoras.
+
+5. Salida: Matriz de asignaciones óptimas y costo total mínimo.
+        </pre>
+
+        <h2>Ejercicio en JavaScript</h2>
+        <p>El código JavaScript resuelve el problema usando el método de la esquina noroeste para una solución inicial. Ingresa tus datos personalizados abajo para resolver tu propio problema de transporte.</p>
+
+        <form id="transport-form">
+            <label for="sources">Número de Fuentes:</label>
+            <small class="field-description">Cantidad de puntos de suministro (almacenes o puertos de donde salen los productos).</small>
+            <input type="number" id="sources" min="1" value="2"><br>
+
+            <label for="destinations">Número de Destinos:</label>
+            <small class="field-description">Cantidad de puntos de demanda (mercados o almacenes donde llegan los productos).</small>
+            <input type="number" id="destinations" min="1" value="3"><br>
+
+            <label for="costs">Matriz de Costos (separada por comas, filas separadas por ;):</label>
+            <small class="field-description">Costos de transporte desde cada fuente a cada destino. Cada fila representa una fuente, cada columna un destino.</small>
+            <textarea id="costs" rows="3">2,3,4;5,6,7</textarea><br>
+
+            <label for="supply">Suministros (separados por comas):</label>
+            <small class="field-description">Cantidad de productos disponibles en cada fuente, en el mismo orden que las filas de la matriz de costos.</small>
+            <input type="text" id="supply" value="100,150"><br>
+
+            <label for="demand">Demandas (separadas por comas):</label>
+            <small class="field-description">Cantidad de productos requeridos en cada destino, en el mismo orden que las columnas de la matriz de costos.</small>
+            <input type="text" id="demand" value="80,120,50"><br>
+
+            <button type="button" id="solve-btn">Resolver</button>
+        </form>
+
+        <div id="output"></div>
+    </div>
+
+    <script>
+        function solve_transport() {
+            const sources = parseInt(document.getElementById('sources').value);
+            const destinations = parseInt(document.getElementById('destinations').value);
+            const costsStr = document.getElementById('costs').value;
+            const supplyStr = document.getElementById('supply').value;
+            const demandStr = document.getElementById('demand').value;
+
+            const costs = costsStr.split(';').map(row => row.split(',').map(Number));
+            const supply = supplyStr.split(',').map(Number);
+            const demand = demandStr.split(',').map(Number);
+
+            if (costs.length !== sources || costs[0].length !== destinations || supply.length !== sources || demand.length !== destinations) {
+                document.getElementById('output').innerHTML = '<p>Error: Dimensiones no coinciden.</p>';
+                return;
+            }
+
+            // Método de la esquina noroeste
+            const allocation = Array.from({length: sources}, () => Array(destinations).fill(0));
+            let totalCost = 0;
+            let i = 0, j = 0;
+            let supplyCopy = [...supply];
+            let demandCopy = [...demand];
+
+            while (i < sources && j < destinations) {
+                const amount = Math.min(supplyCopy[i], demandCopy[j]);
+                allocation[i][j] = amount;
+                totalCost += amount * costs[i][j];
+                supplyCopy[i] -= amount;
+                demandCopy[j] -= amount;
+                if (supplyCopy[i] === 0) i++;
+                if (demandCopy[j] === 0) j++;
+            }
+
+            let result = 'Solución inicial (Esquina Noroeste):\n';
+            for (let row = 0; row < sources; row++) {
+                result += allocation[row].join('\t') + '\n';
+            }
+            result += 'Costo total: ' + totalCost;
+
+            document.getElementById('output').innerHTML = '<pre>' + result + '</pre>';
+        }
+
+        document.getElementById('solve-btn').addEventListener('click', solve_transport);
+    </script>
+</body>
+</html>
